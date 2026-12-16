@@ -2189,22 +2189,24 @@
             </div>
           </div>
 
-          <!-- TAB 4: THỐNG KÊ -->
+                  <!-- TAB 4: THỐNG KÊ -->
           <div id="admin-panel-submissions" class="hidden mt-6 space-y-6">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div class="p-4 rounded-2xl bg-brand-navy text-white">
-                <p class="text-xs font-semibold text-blue-200 uppercase">Tổng lượt thi toàn trường (Mốc Câu 21)</p>
-                <p id="admin-stat-total" class="text-3xl font-black mt-1">0</p>
+                <p class="text-xs font-semibold text-blue-200 uppercase">Đạt 20/20 (Mốc Câu 21)</p>
+                <p id="admin-tab4-perfect" class="text-3xl font-black mt-1">0</p>
+                <p class="text-[11px] text-blue-200 mt-1">Tổng lượt toàn trường: <strong id="admin-tab4-total">0</strong> lượt</p>
               </div>
               <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200">
                 <p class="text-xs font-bold text-blue-800 uppercase">Lượt thi Bảng A (Tiểu học)</p>
-                <p id="admin-stat-primary" class="text-3xl font-black text-blue-900 mt-1">0</p>
+                <p id="admin-tab4-primary" class="text-3xl font-black text-blue-900 mt-1">0</p>
               </div>
               <div class="p-4 rounded-2xl bg-red-50 border border-red-200">
                 <p class="text-xs font-bold text-red-800 uppercase">Lượt thi Bảng B (THCS)</p>
-                <p id="admin-stat-secondary" class="text-3xl font-black text-brand-coral mt-1">0</p>
+                <p id="admin-tab4-secondary" class="text-3xl font-black text-brand-coral mt-1">0</p>
               </div>
             </div>
+
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div class="border border-slate-200 rounded-2xl p-4">
@@ -5133,18 +5135,24 @@
       showToast('Đã tải tệp index.html mở sẵn Trang chủ, mật khẩu mới, hình nền & URL Google Sheets!', 'success');
     }
 
-    function renderAdminSubmissions() {
+       function renderAdminSubmissions() {
       const totalAll = state.results.length;
       const totalPerfect = state.results.filter((r) => Number(r.score) >= Number(r.total || 20)).length;
       const pCount = state.results.filter((r) => r.level === 'primary').length;
       const sCount = state.results.filter((r) => r.level === 'secondary').length;
 
       document.getElementById('admin-sub-count').textContent = totalAll;
-      document.getElementById('admin-stat-total').textContent = totalAll;
-      const perfectEl = document.getElementById('admin-stat-perfect');
-      if (perfectEl) perfectEl.textContent = totalPerfect;
-      document.getElementById('admin-stat-primary').textContent = pCount;
-      document.getElementById('admin-stat-secondary').textContent = sCount;
+
+      const tab4PerfectEl = document.getElementById('admin-tab4-perfect');
+      const tab4TotalEl = document.getElementById('admin-tab4-total');
+      const tab4PrimaryEl = document.getElementById('admin-tab4-primary');
+      const tab4SecondaryEl = document.getElementById('admin-tab4-secondary');
+
+      if (tab4PerfectEl) tab4PerfectEl.textContent = totalPerfect;
+      if (tab4TotalEl) tab4TotalEl.textContent = totalAll;
+      if (tab4PrimaryEl) tab4PrimaryEl.textContent = pCount;
+      if (tab4SecondaryEl) tab4SecondaryEl.textContent = sCount;
+
 
       ['primary', 'secondary'].forEach((lvl) => {
         const ranking = calculateClassPioneerRanking(lvl);
