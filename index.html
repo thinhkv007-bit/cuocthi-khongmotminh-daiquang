@@ -2511,7 +2511,7 @@
 
 <script id="kmm-hide-legacy-board-js">
   (function () {
-    const LEGACY_BUTTON_TEXTS = [
+    const LEGACY_TEXTS = [
       "Top 3 Hằng Ngày",
       "Chung Cuộc Toàn Cuộc Thi",
       "Làm mới",
@@ -2519,102 +2519,47 @@
       "Bảng B: Khối THCS (Lớp 6–9)"
     ];
 
-    let currentNavTab = "Bảng Vinh Danh";
-    let isSyncing = false;
+    function setBoardVisible(visible) {
+      const kmm = document.getElementById("bang-vinh-danh-kmm");
+      if (kmm) {
+        kmm.style.display = visible ? "block" : "none";
+      }
+      if (!visible) return;
 
-    function normalizeText(el) {
-      return (el.textContent || "").replace(/\s+/g, " ").trim();
+      document.querySelectorAll("button, a, [role='tab']").forEach((el) => {
+        if (el.closest("header, nav, #bang-vinh-danh-kmm")) return;
+        const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+        if (LEGACY_TEXTS.includes(t)) {
+          el.style.display = "none";
+        }
+      });
     }
 
-    function bindHeaderNav() {
+    function bindNav() {
       document.querySelectorAll("header a, header button, nav a, nav button").forEach((el) => {
-        if (el.dataset.kmmNavBound === "1") return;
-        el.dataset.kmmNavBound = "1";
+        if (el.dataset.kmmBound === "1") return;
+        el.dataset.kmmBound = "1";
         el.addEventListener("click", () => {
-          const label = normalizeText(el);
-          if (
-            label.includes("Cổng dự thi") ||
-            label.includes("Bảng Vinh Danh") ||
-            label.includes("Thể lệ") ||
-            label.includes("Quản trị")
-          ) {
-            currentNavTab = label;
-            setTimeout(syncVisibility, 0);
-            setTimeout(syncVisibility, 120);
-          }
+          const label = (el.textContent || "").replace(/\s+/g, " ").trim();
+          const isBoard = label.includes("Bảng Vinh Danh");
+          setBoardVisible(isBoard);
+          setTimeout(() => setBoardVisible(isBoard), 150);
         });
       });
     }
 
-    function hideIfDifferent(el, value) {
-      const current = el.style.getPropertyValue("display");
-      const prio = el.style.getPropertyPriority("display");
-      if (current !== value || prio !== "important") {
-        el.style.setProperty("display", value, "important");
-      }
-    }
-
-    function syncVisibility() {
-      if (isSyncing || !document.body) return;
-      isSyncing = true;
-      try {
-        bindHeaderNav();
-
-        const showLeaderboard = currentNavTab.includes("Bảng Vinh Danh");
-        const kmm = document.getElementById("bang-vinh-danh-kmm");
-
-        // 1. Chỉ hiện khối vinh danh đã chốt khi đang đứng ở tab Bảng Vinh Danh
-        if (kmm) {
-          hideIfDifferent(kmm, showLeaderboard ? "block" : "none");
-        }
-
-        // 2. Ẩn cụm nút/tab cũ của bảng động (không đụng header/nav và không đụng .kmm-tab)
-        document.querySelectorAll("button, a, [role='tab']").forEach((el) => {
-          if (
-            el.closest("header, nav") ||
-            el.closest("#bang-vinh-danh-kmm") ||
-            el.classList.contains("kmm-tab")
-          ) {
-            return;
-          }
-          const text = normalizeText(el);
-          if (LEGACY_BUTTON_TEXTS.some((item) => text === item)) {
-            hideIfDifferent(el, "none");
-          }
-        });
-
-        // 3. Ẩn thanh CHỌN NGÀY, TOP 3 theo ngày và khung ổ khóa chưa mở công khai
-        if (kmm && kmm.parentElement) {
-          Array.from(kmm.parentElement.children).forEach((box) => {
-            if (box === kmm || box.tagName === "SCRIPT" || box.tagName === "STYLE") return;
-            const text = normalizeText(box);
-            if (
-              text.startsWith("CHỌN NGÀY:") ||
-              text.includes("TOP 3 XUẤT SẮC NGÀY") ||
-              text.includes("BẢNG VINH DANH CHUNG CUỘC CHƯA MỞ CÔNG KHAI")
-            ) {
-              hideIfDifferent(box, "none");
-            }
-          });
-        }
-      } finally {
-        isSyncing = false;
-      }
+    function init() {
+      bindNav();
+      setBoardVisible(true);
     }
 
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", syncVisibility, { once: true });
+      document.addEventListener("DOMContentLoaded", init, { once: true });
     } else {
-      syncVisibility();
+      init();
     }
-
-    const observer = new MutationObserver(() => {
-      syncVisibility();
-    });
-    observer.observe(document.documentElement, { childList: true, subtree: true });
   })();
 </script>
-
 
   <!-- FOOTER -->
   <footer class="bg-brand-navy text-blue-200 py-6 mt-12 border-t border-blue-900">
