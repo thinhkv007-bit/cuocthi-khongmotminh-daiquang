@@ -2511,7 +2511,7 @@
 
 <script id="kmm-hide-legacy-board-js">
   (function () {
-    const LEGACY_LABELS = [
+    const LEGACY_BUTTON_TEXTS = [
       "Top 3 Hằng Ngày",
       "Chung Cuộc Toàn Cuộc Thi",
       "Làm mới",
@@ -2519,41 +2519,99 @@
       "Bảng B: Khối THCS (Lớp 6–9)"
     ];
 
-    function hideLegacyControls() {
-      const root = document.body;
-      if (!root) return;
+    let currentNavTab = "Bảng Vinh Danh";
+    let isSyncing = false;
 
-      // 1. Ẩn các nút/tab cũ
-      root.querySelectorAll("button, a, [role='tab']").forEach((el) => {
-        if (el.closest("#bang-vinh-danh-kmm") || el.closest("header, nav")) return;
-        const text = (el.textContent || "").replace(/\s+/g, " ").trim();
-        if (LEGACY_LABELS.some((label) => text === label || text.includes(label))) {
-          el.style.setProperty("display", "none", "important");
-        }
-      });
+    function normalizeText(el) {
+      return (el.textContent || "").replace(/\s+/g, " ").trim();
+    }
 
-      // 2. Ẩn thanh CHỌN NGÀY và khối TOP 3 XUẤT SẮC NGÀY ... nằm ngay trên #bang-vinh-danh-kmm
-      const kmm = document.getElementById("bang-vinh-danh-kmm");
-      if (kmm && kmm.parentElement) {
-        Array.from(kmm.parentElement.children).forEach((box) => {
-          if (box === kmm || box.tagName === "SCRIPT" || box.tagName === "STYLE") return;
-          const t = (box.textContent || "").replace(/\s+/g, " ").trim();
+    function bindHeaderNav() {
+      document.querySelectorAll("header a, header button, nav a, nav button").forEach((el) => {
+        if (el.dataset.kmmNavBound === "1") return;
+        el.dataset.kmmNavBound = "1";
+        el.addEventListener("click", () => {
+          const label = normalizeText(el);
           if (
-            t.startsWith("CHỌN NGÀY:") ||
-            t.includes("TOP 3 XUẤT SẮC NGÀY") ||
-            t.includes("BẢNG VINH DANH CHUNG CUỘC CHƯA MỞ CÔNG KHAI")
+            label.includes("Cổng dự thi") ||
+            label.includes("Bảng Vinh Danh") ||
+            label.includes("Thể lệ") ||
+            label.includes("Quản trị")
           ) {
-            box.style.setProperty("display", "none", "important");
+            currentNavTab = label;
+            setTimeout(syncVisibility, 0);
+            setTimeout(syncVisibility, 120);
           }
         });
+      });
+    }
+
+    function hideIfDifferent(el, value) {
+      const current = el.style.getPropertyValue("display");
+      const prio = el.style.getPropertyPriority("display");
+      if (current !== value || prio !== "important") {
+        el.style.setProperty("display", value, "important");
       }
     }
 
-    hideLegacyControls();
-    new MutationObserver(hideLegacyControls).observe(document.documentElement, {
-      childList: true,
-      subtree: true
+    function syncVisibility() {
+      if (isSyncing || !document.body) return;
+      isSyncing = true;
+      try {
+        bindHeaderNav();
+
+        const showLeaderboard = currentNavTab.includes("Bảng Vinh Danh");
+        const kmm = document.getElementById("bang-vinh-danh-kmm");
+
+        // 1. Chỉ hiện khối vinh danh đã chốt khi đang đứng ở tab Bảng Vinh Danh
+        if (kmm) {
+          hideIfDifferent(kmm, showLeaderboard ? "block" : "none");
+        }
+
+        // 2. Ẩn cụm nút/tab cũ của bảng động (không đụng header/nav và không đụng .kmm-tab)
+        document.querySelectorAll("button, a, [role='tab']").forEach((el) => {
+          if (
+            el.closest("header, nav") ||
+            el.closest("#bang-vinh-danh-kmm") ||
+            el.classList.contains("kmm-tab")
+          ) {
+            return;
+          }
+          const text = normalizeText(el);
+          if (LEGACY_BUTTON_TEXTS.some((item) => text === item)) {
+            hideIfDifferent(el, "none");
+          }
+        });
+
+        // 3. Ẩn thanh CHỌN NGÀY, TOP 3 theo ngày và khung ổ khóa chưa mở công khai
+        if (kmm && kmm.parentElement) {
+          Array.from(kmm.parentElement.children).forEach((box) => {
+            if (box === kmm || box.tagName === "SCRIPT" || box.tagName === "STYLE") return;
+            const text = normalizeText(box);
+            if (
+              text.startsWith("CHỌN NGÀY:") ||
+              text.includes("TOP 3 XUẤT SẮC NGÀY") ||
+              text.includes("BẢNG VINH DANH CHUNG CUỘC CHƯA MỞ CÔNG KHAI")
+            ) {
+              hideIfDifferent(box, "none");
+            }
+          });
+        }
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", syncVisibility, { once: true });
+    } else {
+      syncVisibility();
+    }
+
+    const observer = new MutationObserver(() => {
+      syncVisibility();
     });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
   })();
 </script>
 
