@@ -2501,6 +2501,65 @@
     });
   </script>
 </section>
+<style id="kmm-hide-legacy-board">
+  /* Ẩn cụm nút chuyển chế độ cũ & khung khóa công khai của bảng động */
+  #bang-vinh-danh-kmm ~ .kmm-legacy-lock,
+  .kmm-hide-legacy {
+    display: none !important;
+  }
+</style>
+
+<script id="kmm-hide-legacy-board-js">
+  (function () {
+    const LEGACY_LABELS = [
+      "Top 3 Hằng Ngày",
+      "Chung Cuộc Toàn Cuộc Thi",
+      "Làm mới",
+      "Bảng A: Khối Tiểu học (Lớp 1–5)",
+      "Bảng B: Khối THCS (Lớp 6–9)"
+    ];
+
+    function hideLegacyControls() {
+      const root = document.body;
+      if (!root) return;
+
+      // 1. Ẩn các nút/tab cũ theo đúng nhãn hiển thị
+      root.querySelectorAll("button, a, [role='tab']").forEach((el) => {
+        if (el.closest("#bang-vinh-danh-kmm") || el.closest("header, nav")) return;
+        const text = (el.textContent || "").replace(/\s+/g, " ").trim();
+        if (LEGACY_LABELS.some((label) => text === label || text.includes(label))) {
+          el.style.setProperty("display", "none", "important");
+          const wrap = el.parentElement;
+          if (wrap && !wrap.closest("#bang-vinh-danh-kmm")) {
+            const visibleChildren = Array.from(wrap.children).filter(
+              (c) => getComputedStyle(c).display !== "none"
+            );
+            if (visibleChildren.length === 0) {
+              wrap.style.setProperty("display", "none", "important");
+            }
+          }
+        }
+      });
+
+      // 2. Ẩn khung ổ khóa "BẢNG VINH DANH CHUNG CUỘC CHƯA MỞ CÔNG KHAI"
+      root.querySelectorAll("div, section").forEach((el) => {
+        if (el.closest("#bang-vinh-danh-kmm") || el.id === "bang-vinh-danh-kmm") return;
+        if (el.querySelector && el.querySelector("#bang-vinh-danh-kmm")) return;
+        const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+        if (
+          t.includes("BẢNG VINH DANH CHUNG CUỘC CHƯA MỞ CÔNG KHAI") &&
+          t.length < 400
+        ) {
+          el.style.setProperty("display", "none", "important");
+        }
+      });
+    }
+
+    hideLegacyControls();
+    const obs = new MutationObserver(hideLegacyControls);
+    obs.observe(document.documentElement, { childList: true, subtree: true });
+  })();
+</script>
 
 
   <!-- FOOTER -->
